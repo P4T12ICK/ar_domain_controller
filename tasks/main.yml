@@ -45,7 +45,14 @@
 
 - name: reboot | Rebooting Server
   win_reboot:
-    post_reboot_delay: 60
+    post_reboot_delay: 180
+
+- meta: reset_connection
+
+- name: Wait for WinRM to settle after DC promotion reboot
+  ansible.builtin.wait_for_connection:
+    delay: 30
+    timeout: 900
 
 - name: Managing Domain Controller Membership
   microsoft.ad.domain_controller:
@@ -55,6 +62,9 @@
     safe_mode_password: "{{ ar_domain_controller_password }}"
     state: "domain_controller"
   register: _windows_domain_controller
+  retries: 5
+  delay: 60
+  until: _windows_domain_controller is succeeded
 
 - name: Enable Kerberos LogLevel
   win_shell: reg add HKLM\SYSTEM\CurrentControlSet\Control\Lsa\Kerberos\Parameters /v “LogLevel” /t REG_DWORD /d 1
